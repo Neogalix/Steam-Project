@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Предсказание рейтинга игры Steam</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #171a21; color: #c7d5e0; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px 0; }
+        .container { background-color: #1b2838; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); width: 100%; max-width: 400px; box-sizing: border-box; }
+        h1 { color: #66c0f4; text-align: center; font-size: 22px; margin-bottom: 20px; margin-top: 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #a4b7c5; }
+        input[type="number"] { width: 100%; padding: 10px; border-radius: 4px; border: none; background-color: #316282; color: white; font-size: 16px; box-sizing: border-box; }
+        input[type="number"]:focus { outline: none; background-color: #407ea8; }
+
+        .toggles-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #2a475e;
+        }
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .toggle-row span {
+            font-size: 15px;
+            color: #c7d5e0;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #316282;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #66c0f4;
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        button { width: 100%; padding: 12px; background-color: #66c0f4; color: #171a21; border: none; border-radius: 4px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background-color: #8bd1ff; }
+        #result { margin-top: 20px; padding: 15px; background-color: #2a475e; border-radius: 4px; text-align: center; font-size: 18px; font-weight: bold; display: none; }
+        .score { color: #66c0f4; font-size: 24px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Оценка успешности игры</h1>
+        <form id="gameForm">
+            <div class="form-group">
+                <label>Цена (в $)</label>
+                <input type="number" id="price" step="0.01" value="9.99" required>
+            </div>
+            <div class="form-group">
+                <label>Год релиза</label>
+                <input type="number" id="year" value="2024" required>
+            </div>
+            <div class="form-group">
+                <label>Количество достижений</label>
+                <input type="number" id="achievements" value="10" required>
+            </div>
+            <div class="form-group">
+                <label>Длина описания (символов)</label>
+                <input type="number" id="desc_len" value="1000" required>
+            </div>
+            <div class="form-group">
+                <label>Опыт издателя (кол-во игр)</label>
+                <input type="number" id="publisher_exp" value="2" required>
+            </div>
+
+            <!-- Блок с переключателями -->
+            <div class="toggles-container">
+                <div class="toggle-row">
+                    <span>Поддержка Windows</span>
+                    <label class="switch">
+                        <input type="checkbox" id="flag_windows" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>Поддержка Mac</span>
+                    <label class="switch">
+                        <input type="checkbox" id="flag_mac">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>Поддержка Linux</span>
+                    <label class="switch">
+                        <input type="checkbox" id="flag_linux">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>Есть трейлер</span>
+                    <label class="switch">
+                        <input type="checkbox" id="flag_movies">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>Есть сайт игры</span>
+                    <label class="switch">
+                        <input type="checkbox" id="flag_website">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>Есть мультиплеер</span>
+                    <label class="switch">
+                        <input type="checkbox" id="flag_multiplayer">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit">Предсказать рейтинг</button>
+        </form>
+        <div id="result">Ожидаемый рейтинг: <span class="score" id="scoreValue">--%</span></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/ort.min.js"></script>
+    <script>
+        let session = null;
+
+        ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.0/dist/';
+
+        async function loadModel() {
+            try {
+                // Внимание: убедитесь, что файл называется model.onnx
+                session = await ort.InferenceSession.create('./model.onnx');
+                console.log("Модель успешно загружена!");
+            } catch (e) {
+                console.error("Ошибка загрузки модели:", e);
+                alert("Не удалось загрузить модель. Откройте консоль (F12) для подробностей.");
+            }
+        }
+        loadModel();
+
+        document.getElementById('gameForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!session) return alert("Модель еще загружается...");
+
+            // Получаем числовые данные
+            const price = parseFloat(document.getElementById('price').value);
+            const year = parseInt(document.getElementById('year').value);
+            const achievements = parseInt(document.getElementById('achievements').value);
+            const desc_len = parseInt(document.getElementById('desc_len').value);
+            const pub_exp = parseInt(document.getElementById('publisher_exp').value);
+
+            // Получаем данные из переключателей (1 если включен, 0 если выключен)
+            const is_windows = document.getElementById('flag_windows').checked ? 1 : 0;
+            const is_mac = document.getElementById('flag_mac').checked ? 1 : 0;
+            const is_linux = document.getElementById('flag_linux').checked ? 1 : 0;
+            const has_movies = document.getElementById('flag_movies').checked ? 1 : 0;
+            const has_website = document.getElementById('flag_website').checked ? 1 : 0;
+            const is_multiplayer = document.getElementById('flag_multiplayer').checked ? 1 : 0;
+
+            const features = new Float32Array(41);
+
+            const defaultValues = [
+                1, 0, 0, 15, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, // 0-15
+                1.79, 1.94, 0, 5.37, 7.02, 1.09, // 16-21
+                0, // 22 (is_multiplayer)
+                0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 // 23-40 (жанры)
+            ];
+
+            for (let i = 0; i < 41; i++) {
+                features[i] = defaultValues[i];
+            }
+
+            // Перезаписываем значения из формы
+            features[0] = is_windows;                // windows
+            features[1] = is_mac;                    // mac
+            features[2] = is_linux;                  // linux
+            features[4] = year - 1997;               // years_since_1997
+            features[5] = price === 0 ? 1 : 0;       // is_free
+            features[11] = has_movies;               // has_movies
+            features[12] = has_website;              // has_website
+            features[16] = Math.log1p(price);        // log_price
+            features[17] = Math.log1p(achievements); // log_achievements
+            features[20] = Math.log1p(desc_len);     // log_desc_len
+            features[21] = Math.log1p(pub_exp);      // log_publisher_experience
+            features[22] = is_multiplayer;           // is_multiplayer
+
+            try {
+                const tensor = new ort.Tensor('float32', features, [1, 41]);
+                const feeds = { float_input: tensor };
+                const results = await session.run(feeds);
+
+                const outputName = session.outputNames[0]; 
+                const prediction = results[outputName].data[0];
+                
+                document.getElementById('result').style.display = 'block';
+                document.getElementById('scoreValue').innerText = (prediction * 100).toFixed(2) + '%';
+            } catch (e) {
+                console.error("Ошибка инференса:", e);
+                alert("Ошибка при расчете. Проверьте консоль.");
+            }
+        });
+    </script>
+</body>
+</html>
